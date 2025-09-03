@@ -1,0 +1,65 @@
+// Convert a string in any base to BigInt
+function parseBigIntFromBase(str, base) {
+  const digits = "0123456789abcdefghijklmnopqrstuvwxyz";
+  let result = 0n;
+  const b = BigInt(base);
+  for (const ch of str.toLowerCase()) {
+    const val = BigInt(digits.indexOf(ch));
+    result = result * b + val;
+  }
+  return result;
+}
+
+// Multiply two polynomials (coefficients as BigInt arrays, index = power)
+function multiplyPolynomials(a, b) {
+  const res = Array(a.length + b.length - 1).fill(0n);
+  for (let i = 0; i < a.length; i++) {
+    for (let j = 0; j < b.length; j++) {
+      res[i + j] += a[i] * b[j];
+    }
+  }
+  return res;
+}
+
+// Main function: find constant term using Lagrange idea
+function findConstantTerm(jsonData) {
+  const data = typeof jsonData === "string" ? JSON.parse(jsonData) : jsonData;
+  const k = Number(data.keys.k);     // k = m + 1
+  const degree = k - 1;              // degree of polynomial
+
+  // Collect first (k-1) roots
+  const roots = [];
+  for (let i = 1; i <= data.keys.n; i++) {
+    const entry = data[i.toString()];
+    if (!entry) continue;
+    const root = parseBigIntFromBase(entry.value, parseInt(entry.base, 10));
+    roots.push(root);
+    if (roots.length === degree) break;
+  }
+
+  // Build polynomial P(x) = (x - r1)(x - r2)...(x - rm)
+  let poly = [1n]; // start with constant 1
+  for (const r of roots) {
+    poly = multiplyPolynomials(poly, [-r, 1n]); // multiply by (x - r)
+  }
+
+  // Constant term is the coefficient of x^0
+  return poly[0].toString();
+}
+
+// Example usage with second test case
+const test2 = {
+  "keys": { "n": 10, "k": 7 },
+  "1": { "base": "6", "value": "13444211440455345511" },
+  "2": { "base": "15", "value": "aed7015a346d635" },
+  "3": { "base": "15", "value": "6aeeb69631c227c" },
+  "4": { "base": "16", "value": "e1b5e05623d881f" },
+  "5": { "base": "8", "value": "316034514573652620673" },
+  "6": { "base": "3", "value": "2122212201122002221120200210011020220200" },
+  "7": { "base": "3", "value": "20120221122211000100210021102001201112121" },
+  "8": { "base": "6", "value": "20220554335330240002224253" },
+  "9": { "base": "12", "value": "45153788322a1255483" },
+  "10": { "base": "7", "value": "1101613130313526312514143" }
+};
+
+console.log("Constant term c =", findConstantTerm(test2));
